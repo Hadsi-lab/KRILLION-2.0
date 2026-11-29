@@ -49,6 +49,9 @@ node tools/check-playlist.js data/playlists/<name>.csv
 
 This confirms every playlist song is accepted and lists artists that are not question artists. Only `Track Name`, `Artist Name(s)` and `Popularity` are kept from the export.
 
+## Before each game
+Every game opens a "Get ready" screen with that game's rules, your high score for it, and a Start button. High scores are kept per game (and per singer in the one-singer songs game). Resuming a saved 7-question round skips this screen.
+
 ## Singer mode
 `js/data/singers.js` lists about 560 singers with gender, genres, country and a 0-100 popularity estimate. Band lead singers count as singers; band names don't. Categories are singer, male singer, female singer, pop singer, male pop singer and female pop singer (4 of 7 questions per round are pop) are built from those fields. Within each category, singers are ranked by popularity and split into tiers using the shared shares below. A known singer who doesn't fit the category gets a "doesn't count as..." message.
 

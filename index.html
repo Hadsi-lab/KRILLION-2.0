@@ -205,6 +205,22 @@
       <button type="button" class="quit" id="btn-sprint-quit">Quit</button>
     </section>
 
+    <!-- READY (shown before every game) -->
+    <section class="screen" id="screen-ready" hidden>
+      <div class="card ready-card">
+        <p class="prompt-label">Get ready</p>
+        <h2 class="artist" id="ready-title">Game</h2>
+        <p class="ready-desc" id="ready-desc"></p>
+        <div class="high-score">
+          <span class="high-label">Your high score</span>
+          <span class="high-value" id="ready-high">0</span>
+          <span class="high-unit" id="ready-unit"></span>
+        </div>
+        <button type="button" class="btn start" id="btn-start">Start</button>
+      </div>
+      <button type="button" class="quit" id="btn-ready-back">Back</button>
+    </section>
+
     <!-- RESULTS -->
     <section class="screen" id="screen-results" hidden>
       <div class="card results-card">

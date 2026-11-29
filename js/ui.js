@@ -5,7 +5,7 @@
 
   const screens = {
     home: $("screen-home"), game: $("screen-game"), results: $("screen-results"),
-    sprintSetup: $("screen-sprint-setup"), sprint: $("screen-sprint")
+    sprintSetup: $("screen-sprint-setup"), sprint: $("screen-sprint"), ready: $("screen-ready")
   };
   const ocean = $("ocean");
   const RING_LENGTH = 119.38; // 2πr for r = 19
@@ -252,15 +252,16 @@
     surface();
     lastPlayed = "round";
     const total = engine.total(round);
+    const isHigh = storage.recordSprint(`round-${round.mode}`, total) && total > 0; // per-game high score
     storage.recordRound(total);
 
     $("results-label").textContent = "Round complete";
     $("final-score").textContent = total;
     $("final-max").textContent = ` / ${engine.maxTotal()}`;
     const best = round.answers.reduce((a, b) => (b.points > a.points ? b : a));
-    $("final-note").textContent = best.points
+    $("final-note").textContent = (isHigh ? "New high score! " : "") + (best.points
       ? `Deepest answer: ${best.answer} (${best.points} pts)`
-      : "No answers this time. Dive back in!";
+      : "No answers this time. Dive back in!");
 
     const list = $("result-list");
     list.innerHTML = "";
@@ -336,7 +337,7 @@
         b.className = "picker-item";
         b.setAttribute("role", "listitem");
         b.textContent = a.name;
-        b.addEventListener("click", () => startSprint("songs", a.id));
+        b.addEventListener("click", () => openReady("songs", a.id));
         list.appendChild(b);
       });
     if (!list.children.length) list.innerHTML = `<p class="picker-empty">No singers match "${escapeHtml(filter)}".</p>`;
@@ -448,17 +449,54 @@
     $("btn-again").focus({ preventScroll: true });
   }
 
+  // ---------- ready screen (before every game) ----------
+  // Games: "song" / "singer" (7-question rounds), "songs" (one singer), "names", "anysongs".
+  const GAME_INFO = {
+    song: { title: "Guess the Rarest Song", desc: "7 singers, 25 seconds each. Name one of their songs. The rarer the song, the more points.", unit: "points", key: "round-song" },
+    singer: { title: "Guess the Rarest Singer", desc: "7 categories, 25 seconds each. Name a singer that fits. The rarer the singer, the more points.", unit: "points", key: "round-singer" },
+    names: { title: "Guess as Many Singers as Possible", desc: "15 seconds to name a singer or band. Each new one is 1 point and resets the timer.", unit: "points", key: "names" },
+    anysongs: { title: "Guess as Many Songs as Possible", desc: "15 seconds to name any song. Each new one is 1 point and resets the timer. Add the singer if you like.", unit: "songs", key: "anysongs" }
+  };
+  let pending = null; // the game the Start button will launch
+
+  function openReady(game, artistId = null) {
+    pending = { game, artistId };
+    const info = game === "songs"
+      ? { title: `Songs by ${SS.ARTISTS_BY_ID[artistId].name}`, desc: "10 seconds to name a song. Each new one is 1 point and resets the timer.", unit: "songs", key: artistId }
+      : GAME_INFO[game];
+    const high = storage.getSprintBest(info.key).artist;
+    $("ready-title").textContent = info.title;
+    $("ready-desc").textContent = info.desc;
+    $("ready-high").textContent = high;
+    $("ready-unit").textContent = high ? info.unit : "No games yet. Set the first one!";
+    surface();
+    show("ready");
+  }
+
+  function startPending() {
+    if (!pending) return;
+    const { game, artistId } = pending;
+    if (game === "song" || game === "singer") { storage.clearRound(); startRound(game); }
+    else startSprint(game, artistId);
+  }
+
   // ---------- wiring ----------
+  $("btn-start").addEventListener("click", startPending);
+  $("btn-ready-back").addEventListener("click", () => (pending && pending.game === "songs" ? openSprintSetup() : renderHome()));
   $("btn-sprint").addEventListener("click", openSprintSetup);
   $("btn-sprint-choose").addEventListener("click", openPicker);
-  $("btn-sprint-random").addEventListener("click", () => startSprint("songs", SS.sprint.randomArtistId()));
-  $("btn-names").addEventListener("click", () => startSprint("names"));
-  $("btn-anysongs").addEventListener("click", () => startSprint("anysongs"));
+  $("btn-sprint-random").addEventListener("click", () => openReady("songs", SS.sprint.randomArtistId()));
+  $("btn-names").addEventListener("click", () => openReady("names"));
+  $("btn-anysongs").addEventListener("click", () => openReady("anysongs"));
   $("btn-sprint-back").addEventListener("click", () =>
     $("sprint-picker").hidden ? renderHome() : openSprintSetup());
   $("picker-search").addEventListener("input", (e) => renderPicker(e.target.value));
   $("picker-search").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const first = $("picker-list").querySelector(".picker-item"); if (first) first.click(); }
+    if (e.key === "Enter") {
+      e.preventDefault(); // don't let this Enter also press the next screen's Start button
+      const first = $("picker-list").querySelector(".picker-item");
+      if (first) first.click();
+    }
   });
   $("sprint-submit").addEventListener("click", onSprintSubmit);
   $("sprint-input").addEventListener("keydown", (e) => {
@@ -476,8 +514,8 @@
     clearInterval(sprintTimerId); sprint.done = true; renderHome();
   });
 
-  $("btn-play").addEventListener("click", () => { storage.clearRound(); startRound("song"); });
-  $("btn-singer").addEventListener("click", () => { storage.clearRound(); startRound("singer"); });
+  $("btn-play").addEventListener("click", () => openReady("song"));
+  $("btn-singer").addEventListener("click", () => openReady("singer"));
   $("btn-resume").addEventListener("click", () => { const r = storage.loadRound(); startRound(r.mode, r); });
   // Handle Enter and the button directly: sandboxed hosts block real form submission.
   $("answer-form").addEventListener("submit", onSubmit);
@@ -499,7 +537,7 @@
     stopTimer(); storage.clearRound(); round = null; renderHome();
   });
   $("btn-again").addEventListener("click", () =>
-    lastPlayed === "sprint" ? startSprint(sprint.kind, sprint.artistId) : startRound(round.mode));
+    lastPlayed === "sprint" ? openReady(sprint.kind, sprint.artistId) : openReady(round.mode));
   $("btn-home").addEventListener("click", renderHome);
   $("btn-share").addEventListener("click", onShare);
 

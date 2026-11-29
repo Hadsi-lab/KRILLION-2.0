@@ -335,6 +335,28 @@ button { font: inherit; }
 }
 .found-sub { display: block; font-weight: 500; font-size: .8rem; color: var(--ink-soft); }
 
+/* ---------- Ready screen ---------- */
+.ready-card { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.ready-card .artist { margin: 0; }
+.ready-desc { color: var(--ink-soft); line-height: 1.4; max-width: 34ch; }
+.high-score {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: 100%; padding: 18px 12px; border-radius: 18px;
+  background: linear-gradient(135deg, #eef7ff, #dfeeff); border: 1px solid #cfe3fb;
+}
+.high-label { text-transform: uppercase; letter-spacing: .1em; font-size: .75rem; font-weight: 700; color: var(--ink-soft); }
+.high-value { font-size: 3.4rem; font-weight: 800; color: var(--navy); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.high-unit { color: var(--ink-soft); font-weight: 600; font-size: .95rem; }
+.btn.start {
+  width: 100%; padding: 18px 20px; font-size: 1.35rem; font-weight: 800; letter-spacing: .02em;
+  color: #fff; background: #0a84ff;
+  box-shadow: 0 10px 24px rgba(10, 132, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .12);
+}
+.btn.start:hover { background: #1a8fff; }
+.btn.start:active { transform: scale(.98); }
+#screen-ready { justify-content: center; }
+@media (min-width: 900px) { #screen-ready { width: 100%; max-width: 560px; margin: 0 auto; } }
+
 </style>
 </head>
 <body>
@@ -524,6 +546,22 @@ button { font: inherit; }
       </div>
 
       <button type="button" class="quit" id="btn-sprint-quit">Quit</button>
+    </section>
+
+    <!-- READY (shown before every game) -->
+    <section class="screen" id="screen-ready" hidden>
+      <div class="card ready-card">
+        <p class="prompt-label">Get ready</p>
+        <h2 class="artist" id="ready-title">Game</h2>
+        <p class="ready-desc" id="ready-desc"></p>
+        <div class="high-score">
+          <span class="high-label">Your high score</span>
+          <span class="high-value" id="ready-high">0</span>
+          <span class="high-unit" id="ready-unit"></span>
+        </div>
+        <button type="button" class="btn start" id="btn-start">Start</button>
+      </div>
+      <button type="button" class="quit" id="btn-ready-back">Back</button>
     </section>
 
     <!-- RESULTS -->
@@ -3068,7 +3106,7 @@ window.SS = window.SS || {};
 
   const screens = {
     home: $("screen-home"), game: $("screen-game"), results: $("screen-results"),
-    sprintSetup: $("screen-sprint-setup"), sprint: $("screen-sprint")
+    sprintSetup: $("screen-sprint-setup"), sprint: $("screen-sprint"), ready: $("screen-ready")
   };
   const ocean = $("ocean");
   const RING_LENGTH = 119.38; // 2πr for r = 19
@@ -3315,15 +3353,16 @@ window.SS = window.SS || {};
     surface();
     lastPlayed = "round";
     const total = engine.total(round);
+    const isHigh = storage.recordSprint(`round-${round.mode}`, total) && total > 0; // per-game high score
     storage.recordRound(total);
 
     $("results-label").textContent = "Round complete";
     $("final-score").textContent = total;
     $("final-max").textContent = ` / ${engine.maxTotal()}`;
     const best = round.answers.reduce((a, b) => (b.points > a.points ? b : a));
-    $("final-note").textContent = best.points
+    $("final-note").textContent = (isHigh ? "New high score! " : "") + (best.points
       ? `Deepest answer: ${best.answer} (${best.points} pts)`
-      : "No answers this time. Dive back in!";
+      : "No answers this time. Dive back in!");
 
     const list = $("result-list");
     list.innerHTML = "";
@@ -3399,7 +3438,7 @@ window.SS = window.SS || {};
         b.className = "picker-item";
         b.setAttribute("role", "listitem");
         b.textContent = a.name;
-        b.addEventListener("click", () => startSprint("songs", a.id));
+        b.addEventListener("click", () => openReady("songs", a.id));
         list.appendChild(b);
       });
     if (!list.children.length) list.innerHTML = `<p class="picker-empty">No singers match "${escapeHtml(filter)}".</p>`;
@@ -3511,17 +3550,54 @@ window.SS = window.SS || {};
     $("btn-again").focus({ preventScroll: true });
   }
 
+  // ---------- ready screen (before every game) ----------
+  // Games: "song" / "singer" (7-question rounds), "songs" (one singer), "names", "anysongs".
+  const GAME_INFO = {
+    song: { title: "Guess the Rarest Song", desc: "7 singers, 25 seconds each. Name one of their songs. The rarer the song, the more points.", unit: "points", key: "round-song" },
+    singer: { title: "Guess the Rarest Singer", desc: "7 categories, 25 seconds each. Name a singer that fits. The rarer the singer, the more points.", unit: "points", key: "round-singer" },
+    names: { title: "Guess as Many Singers as Possible", desc: "15 seconds to name a singer or band. Each new one is 1 point and resets the timer.", unit: "points", key: "names" },
+    anysongs: { title: "Guess as Many Songs as Possible", desc: "15 seconds to name any song. Each new one is 1 point and resets the timer. Add the singer if you like.", unit: "songs", key: "anysongs" }
+  };
+  let pending = null; // the game the Start button will launch
+
+  function openReady(game, artistId = null) {
+    pending = { game, artistId };
+    const info = game === "songs"
+      ? { title: `Songs by ${SS.ARTISTS_BY_ID[artistId].name}`, desc: "10 seconds to name a song. Each new one is 1 point and resets the timer.", unit: "songs", key: artistId }
+      : GAME_INFO[game];
+    const high = storage.getSprintBest(info.key).artist;
+    $("ready-title").textContent = info.title;
+    $("ready-desc").textContent = info.desc;
+    $("ready-high").textContent = high;
+    $("ready-unit").textContent = high ? info.unit : "No games yet. Set the first one!";
+    surface();
+    show("ready");
+  }
+
+  function startPending() {
+    if (!pending) return;
+    const { game, artistId } = pending;
+    if (game === "song" || game === "singer") { storage.clearRound(); startRound(game); }
+    else startSprint(game, artistId);
+  }
+
   // ---------- wiring ----------
+  $("btn-start").addEventListener("click", startPending);
+  $("btn-ready-back").addEventListener("click", () => (pending && pending.game === "songs" ? openSprintSetup() : renderHome()));
   $("btn-sprint").addEventListener("click", openSprintSetup);
   $("btn-sprint-choose").addEventListener("click", openPicker);
-  $("btn-sprint-random").addEventListener("click", () => startSprint("songs", SS.sprint.randomArtistId()));
-  $("btn-names").addEventListener("click", () => startSprint("names"));
-  $("btn-anysongs").addEventListener("click", () => startSprint("anysongs"));
+  $("btn-sprint-random").addEventListener("click", () => openReady("songs", SS.sprint.randomArtistId()));
+  $("btn-names").addEventListener("click", () => openReady("names"));
+  $("btn-anysongs").addEventListener("click", () => openReady("anysongs"));
   $("btn-sprint-back").addEventListener("click", () =>
     $("sprint-picker").hidden ? renderHome() : openSprintSetup());
   $("picker-search").addEventListener("input", (e) => renderPicker(e.target.value));
   $("picker-search").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { const first = $("picker-list").querySelector(".picker-item"); if (first) first.click(); }
+    if (e.key === "Enter") {
+      e.preventDefault(); // don't let this Enter also press the next screen's Start button
+      const first = $("picker-list").querySelector(".picker-item");
+      if (first) first.click();
+    }
   });
   $("sprint-submit").addEventListener("click", onSprintSubmit);
   $("sprint-input").addEventListener("keydown", (e) => {
@@ -3539,8 +3615,8 @@ window.SS = window.SS || {};
     clearInterval(sprintTimerId); sprint.done = true; renderHome();
   });
 
-  $("btn-play").addEventListener("click", () => { storage.clearRound(); startRound("song"); });
-  $("btn-singer").addEventListener("click", () => { storage.clearRound(); startRound("singer"); });
+  $("btn-play").addEventListener("click", () => openReady("song"));
+  $("btn-singer").addEventListener("click", () => openReady("singer"));
   $("btn-resume").addEventListener("click", () => { const r = storage.loadRound(); startRound(r.mode, r); });
   // Handle Enter and the button directly: sandboxed hosts block real form submission.
   $("answer-form").addEventListener("submit", onSubmit);
@@ -3562,7 +3638,7 @@ window.SS = window.SS || {};
     stopTimer(); storage.clearRound(); round = null; renderHome();
   });
   $("btn-again").addEventListener("click", () =>
-    lastPlayed === "sprint" ? startSprint(sprint.kind, sprint.artistId) : startRound(round.mode));
+    lastPlayed === "sprint" ? openReady(sprint.kind, sprint.artistId) : openReady(round.mode));
   $("btn-home").addEventListener("click", renderHome);
   $("btn-share").addEventListener("click", onShare);
 
