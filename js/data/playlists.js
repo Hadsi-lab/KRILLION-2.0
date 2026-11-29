@@ -13,7 +13,7 @@ SS.PLAYLISTS = [
     file: "data/playlists/elmoooo.csv",
     // Artists from this playlist that are question artists (new or merged).
     artistIds: [
-      "benson-boone", "alex-warren", "sia", "sabrina-carpenter", "dua-lipa", "shawn-mendes",
+      "benson-boone", "alex-warren", "myles-smith", "sia", "sabrina-carpenter", "dua-lipa", "shawn-mendes",
       "billie-eilish", "ed-sheeran", "tate-mcrae", "gracie-abrams", "olivia-rodrigo", "bruno-mars",
       "chappell-roan", "onerepublic", "taylor-swift", "miley-cyrus", "zara-larsson", "imagine-dragons",
       "michael-jackson", "doja-cat", "david-guetta", "calvin-harris", "coldplay", "justin-bieber",

@@ -39,6 +39,20 @@ SS.ARTISTS.push(
     aliases: {}
   },
   {
+    id: "myles-smith",
+    name: "Myles Smith",
+    // Only the songs in the playlist, ordered by their Spotify popularity (84 down to 68).
+    tiers: [
+      ["Stargazing"],
+      ["Nice to Meet You"],
+      ["Wait for You"],
+      ["Solo"],
+      ["Stay (If You Wanna Dance)"],
+      ["Drive Safe"]
+    ],
+    aliases: {}
+  },
+  {
     id: "sia",
     name: "Sia",
     tiers: [
