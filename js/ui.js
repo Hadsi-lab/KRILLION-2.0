@@ -422,6 +422,7 @@
     const key = SS.sprint.bestKey(sprint);
     const prevBest = storage.getSprintBest(key).artist;
     const isBest = storage.recordSprint(key, n);
+    storage.recordGame(n); // also counts towards the home-screen stats
     surface();
 
     const isNames = sprint.kind === "names";

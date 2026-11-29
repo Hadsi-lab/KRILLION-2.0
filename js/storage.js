@@ -29,8 +29,8 @@ window.SS = window.SS || {};
       };
     },
 
-    /** Records a finished round, clears the in-progress round, returns updated stats. */
-    recordRound(score) {
+    /** Adds a finished game from any mode to the home-screen stats. */
+    recordGame(score, { clearRound = false } = {}) {
       const data = load();
       const s = this.getStats();
       s.totalPoints += score;
@@ -39,9 +39,14 @@ window.SS = window.SS || {};
       s.roundsToday += 1;
       s.bestToday = Math.max(s.bestToday, score);
       data.stats = s;
-      delete data.current;
+      if (clearRound) delete data.current;
       save(data);
       return s;
+    },
+
+    /** Records a finished 7-question round and clears it from "resume". */
+    recordRound(score) {
+      return this.recordGame(score, { clearRound: true });
     },
 
     /** Best number of songs in one "guess as many as you can" game, overall and per artist. */
