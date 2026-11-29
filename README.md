@@ -75,6 +75,9 @@ This confirms every playlist song is accepted and lists artists that are not que
 | `js/storage.js` | Player stats and saved round |
 | `js/ui.js` | Screens, timer, animations |
 
+## Typos
+Answers are matched ignoring case, accents and punctuation. Typos are allowed by length: none up to 3 letters, 1 up to 6, 2 up to 10, 3 beyond. A missing, extra or wrong letter, or two swapped letters, each count as one ("Coldpaly", "Rhianna", "Bohemain Rhapsody"). Words of 6+ letters in partial names may have one typo ("Micheal").
+
 ## Partial answers
 A first name, surname or the start of a name counts as the most famous match: "Michael" is Michael Jackson, "Swift" is Taylor Swift, "Bohemian" is Bohemian Rhapsody. That singer is then checked against the category, so a one-word guess can't land a rare answer by accident.
 

@@ -35,26 +35,33 @@ window.SS = window.SS || {};
     return [...keys];
   }
 
-  function levenshtein(a, b) {
+  // Edit distance where a missing, extra or wrong letter, or two swapped
+  // neighbouring letters ("Coldpaly"), each count as one typo.
+  function typoDistance(a, b) {
     if (a === b) return 0;
-    const prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
     for (let i = 1; i <= a.length; i++) {
-      let diag = prev[0];
-      prev[0] = i;
       for (let j = 1; j <= b.length; j++) {
-        const tmp = prev[j];
-        prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
-        diag = tmp;
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
       }
     }
-    return prev[b.length];
+    return d[a.length][b.length];
   }
 
-  // Allowed typos grow with answer length; short titles must be exact.
+  // Typos allowed grow with length (letters only, spaces ignored). Very short answers must be exact.
   function allowedTypos(len) {
-    if (len <= 4) return 0;
-    if (len <= 8) return 1;
-    return 2;
+    if (len <= 3) return 0;
+    if (len <= 6) return 1;
+    if (len <= 10) return 2;
+    return 3;
+  }
+
+  // A typed word matches a name word exactly, or with one typo if it's 6+ letters.
+  function wordMatches(typed, word) {
+    return typed === word || (typed.length >= 6 && word.length >= 6 && typoDistance(typed, word) <= 1);
   }
 
   /**
@@ -84,8 +91,8 @@ window.SS = window.SS || {};
     if (typed.join("").length < 3) return null;
     for (const w of entries.words) {
       if (w.tokens.length <= typed.length) continue;
-      const prefix = typed.every((t, i) => t === w.tokens[i]);
-      const surname = mode === "name" && typed.length === 1 && w.tokens[w.tokens.length - 1] === typed[0];
+      const prefix = typed.every((t, i) => wordMatches(t, w.tokens[i]));
+      const surname = mode === "name" && typed.length === 1 && wordMatches(typed[0], w.tokens[w.tokens.length - 1]);
       if (prefix || surname) return w.item;
     }
     return null;
@@ -106,7 +113,7 @@ window.SS = window.SS || {};
     for (const e of entries) {
       const limit = allowedTypos(Math.min(e.key.length, key.length));
       if (limit === 0 || Math.abs(e.key.length - key.length) > limit) continue;
-      const d = levenshtein(key, e.key);
+      const d = typoDistance(key, e.key);
       if (d <= limit && (!best || d < best.d)) best = { d, e };
     }
     return best ? best.e.item : null;
