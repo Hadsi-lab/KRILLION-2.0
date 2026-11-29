@@ -119,6 +119,36 @@ window.SS = window.SS || {};
     return best ? best.e.item : null;
   }
 
+  /**
+   * Like matchIndex, but returns every item tied for the best match (in index
+   * order, i.e. most popular first). Used when several songs share a title.
+   */
+  function candidates(entries, input, options = {}) {
+    const key = normalize(input);
+    if (!key) return [];
+    const uniq = (items) => [...new Set(items)];
+    const exact = uniq(entries.filter((e) => e.key === key).map((e) => e.item));
+    if (exact.length) return exact;
+    if (options.partial) {
+      const typed = words(input);
+      if (typed.join("").length >= 3) {
+        const partial = uniq(entries.words
+          .filter((w) => w.tokens.length > typed.length && typed.every((t, i) => wordMatches(t, w.tokens[i])))
+          .map((w) => w.item));
+        if (partial.length) return partial;
+      }
+    }
+    let bestD = Infinity, best = [];
+    for (const e of entries) {
+      const limit = allowedTypos(Math.min(e.key.length, key.length));
+      if (limit === 0 || Math.abs(e.key.length - key.length) > limit) continue;
+      const d = typoDistance(key, e.key);
+      if (d > limit) continue;
+      if (d < bestD) { bestD = d; best = [e.item]; } else if (d === bestD) best.push(e.item);
+    }
+    return uniq(best);
+  }
+
   const songIndexCache = {};
   // The data lists songs from most to least popular (grouped by tier); the scored
   // tier comes from each song's rank, using the shared tier shares in scoring.js.
@@ -139,6 +169,7 @@ window.SS = window.SS || {};
     normalize,
     buildIndex,
     matchIndex,
+    candidates,
     songItems,
     /** Song mode: returns { title, tier } or null if not a known song by the artist. */
     match(artistId, input) {

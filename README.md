@@ -1,10 +1,11 @@
 # Snuffleupagus Songs
 
-Four modes:
+Five modes:
 
 - **Guess the Rarest Song**: name a song by the given artist.
 - **Guess as Many Songs as You Can by the Singer**: choose a singer or let the game pick one. You have 10 seconds to name a song; each correct new song is 1 point and resets the timer. The game ends when time runs out. Best runs are saved per singer.
 - **Guess as Many Singers as Possible**: name any singer or band. You have 15 seconds per answer; each new one is 1 point and resets the timer. Answers come from the singer list, `js/data/bands.js` (about 340 bands) and the song-mode artists.
+- **Guess as Many Songs as Possible**: name any song by any artist in the game. 15 seconds per answer, 1 point each. The singer is optional ("Hello", "Hello by Adele", "Adele - Hello", "Hello (Adele)"). A shared title without a singer counts as the best-known version first, then the next one.
 - **Guess the Rarest Singer**: name a singer that fits a category, e.g. "pop singer", "female pop singer", "male singer".
 
 Open `index.html` in any browser (mobile or desktop). No backend.

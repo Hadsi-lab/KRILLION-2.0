@@ -62,7 +62,7 @@ window.SS = window.SS || {};
       b.byArtist = b.byArtist || {};
       const prev = b.byArtist[artistId] || 0;
       b.byArtist[artistId] = Math.max(prev, count);
-      if (artistId !== "names") b.overall = Math.max(b.overall || 0, count); // overall = song games only
+      if (SS.ARTISTS_BY_ID[artistId]) b.overall = Math.max(b.overall || 0, count); // overall = one-singer song games only
       data.sprintBest = b;
       save(data);
       return count > prev;

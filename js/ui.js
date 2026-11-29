@@ -281,8 +281,9 @@
   function shareText() {
     if (lastPlayed === "sprint") {
       const n = sprint.found.length;
-      const what = sprint.kind === "names" ? `singers and bands` : `${SS.ARTISTS_BY_ID[sprint.artistId].name} songs`;
-      const lines = sprint.found.map((f, i) => `${i + 1}. ${f.title}`);
+      const what = sprint.kind === "names" ? "singers and bands" : sprint.kind === "anysongs" ? "songs"
+        : `${SS.ARTISTS_BY_ID[sprint.artistId].name} songs`;
+      const lines = sprint.found.map((f, i) => `${i + 1}. ${f.title}${f.sub ? ` (${f.sub})` : ""}`);
       return `Snuffleupagus Songs: I named ${n} ${what} in a row!\n${lines.join("\n")}`;
     }
     const lines = round.answers.map((a, i) => {
@@ -343,10 +344,10 @@
 
   function startSprint(kind, artistId) {
     sprint = SS.sprint.start(kind, artistId);
-    const isNames = kind === "names";
-    $("sprint-label").textContent = isNames ? "Name as many as you can" : "Name as many songs as you can by";
-    $("sprint-artist").textContent = isNames ? "Singers & bands" : SS.ARTISTS_BY_ID[artistId].name;
-    $("sprint-input").placeholder = isNames ? "Type a singer or band…" : "Type a song title…";
+    const d = SS.sprint.describe(sprint);
+    $("sprint-label").textContent = d.label;
+    $("sprint-artist").textContent = d.heading;
+    $("sprint-input").placeholder = d.placeholder;
     $("sprint-found").innerHTML = "";
     $("sprint-error").textContent = "";
     $("sprint-input").value = "";
@@ -389,23 +390,20 @@
     const result = SS.sprint.submit(sprint, text);
     const err = $("sprint-error");
     if (result.status !== "ok") {
-      err.textContent = result.status === "duplicate"
-        ? `You've already got ${result.title}.`
-        : sprint.kind === "names"
-          ? `We don't know "${text}" as a singer or band.`
-          : `We don't know "${text}" as a song by ${SS.ARTISTS_BY_ID[sprint.artistId].name}.`;
+      err.textContent = result.status === "duplicate" ? `You've already got ${result.title}.` : result.message;
       const form = $("sprint-form");
       form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
       input.select();
       return;
     }
+    SS.sprint.accept(sprint, result.found);
     err.textContent = "";
     input.value = "";
     resetSprintTimer();
     const n = sprint.found.length;
     const li = document.createElement("li");
     li.className = "found-item";
-    li.innerHTML = `<span class="found-num">${n}</span><span class="found-title">${escapeHtml(result.found.title)}</span><span class="found-pts">+1</span>`;
+    li.innerHTML = `<span class="found-num">${n}</span><span class="found-title">${escapeHtml(result.found.title)}${result.found.sub ? `<small class="found-sub">${escapeHtml(result.found.sub)}</small>` : ""}</span><span class="found-pts">+1</span>`;
     $("sprint-found").prepend(li);
     renderSprintHud();
     setDepth(n / SS.sprint.FULL_DEPTH);
@@ -425,14 +423,13 @@
     storage.recordGame(n); // also counts towards the home-screen stats
     surface();
 
-    const isNames = sprint.kind === "names";
-    const name = isNames ? "Singers & bands" : SS.ARTISTS_BY_ID[sprint.artistId].name;
-    $("results-label").textContent = `${name}: time's up`;
+    const d = SS.sprint.describe(sprint);
+    $("results-label").textContent = `${d.resultTitle}: time's up`;
     $("final-score").textContent = n;
     $("final-max").textContent = ` ${SS.sprint.unit(sprint, n)}`;
     const missed = SS.sprint.missed(sprint);
-    const bestLine = isBest && n ? (isNames ? "New personal best! " : "New personal best for this singer! ")
-      : prevBest ? (isNames ? `Your best: ${prevBest}. ` : `Your best for ${name}: ${prevBest}. `) : "";
+    const bestLine = isBest && n ? (d.bestFor ? "New personal best for this singer! " : "New personal best! ")
+      : prevBest ? (d.bestFor ? `Your best for ${d.bestFor}: ${prevBest}. ` : `Your best: ${prevBest}. `) : "";
     $("final-note").textContent = bestLine + (missed.length ? `You could also have said: ${missed.join(", ")}` : "You named every song we know!");
 
     const list = $("result-list");
@@ -442,7 +439,7 @@
       const li = document.createElement("li");
       li.style.animationDelay = `${Math.min(i, 12) * 50}ms`;
       li.innerHTML = `
-        <span class="r-artist">${isNames ? "" : "Song "}${i + 1}</span>
+        <span class="r-artist">${escapeHtml(d.rowLabel(i, f))}</span>
         <span class="r-song">${escapeHtml(f.title)}</span>
         <span class="r-right"><span class="r-points">+1</span></span>`;
       list.appendChild(li);
@@ -456,6 +453,7 @@
   $("btn-sprint-choose").addEventListener("click", openPicker);
   $("btn-sprint-random").addEventListener("click", () => startSprint("songs", SS.sprint.randomArtistId()));
   $("btn-names").addEventListener("click", () => startSprint("names"));
+  $("btn-anysongs").addEventListener("click", () => startSprint("anysongs"));
   $("btn-sprint-back").addEventListener("click", () =>
     $("sprint-picker").hidden ? renderHome() : openSprintSetup());
   $("picker-search").addEventListener("input", (e) => renderPicker(e.target.value));

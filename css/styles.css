@@ -316,3 +316,4 @@ button { font: inherit; }
 @media (min-width: 900px) {
   .picker-list { grid-template-columns: repeat(3, 1fr); }
 }
+.found-sub { display: block; font-weight: 500; font-size: .8rem; color: var(--ink-soft); }
