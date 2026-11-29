@@ -44,6 +44,25 @@ window.SS = window.SS || {};
       return s;
     },
 
+    /** Best number of songs in one "guess as many as you can" game, overall and per artist. */
+    getSprintBest(artistId) {
+      const b = load().sprintBest || {};
+      return { overall: b.overall || 0, artist: (b.byArtist || {})[artistId] || 0 };
+    },
+
+    /** Records a finished game; returns whether it beat the player's best for that artist. */
+    recordSprint(artistId, count) {
+      const data = load();
+      const b = data.sprintBest || { overall: 0, byArtist: {} };
+      b.byArtist = b.byArtist || {};
+      const prev = b.byArtist[artistId] || 0;
+      b.byArtist[artistId] = Math.max(prev, count);
+      b.overall = Math.max(b.overall || 0, count);
+      data.sprintBest = b;
+      save(data);
+      return count > prev;
+    },
+
     saveRound(round) { const d = load(); d.current = round; save(d); },
     loadRound() {
       const r = load().current;

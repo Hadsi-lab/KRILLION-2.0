@@ -3,11 +3,16 @@
   const { engine, scoring, storage } = SS;
   const $ = (id) => document.getElementById(id);
 
-  const screens = { home: $("screen-home"), game: $("screen-game"), results: $("screen-results") };
+  const screens = {
+    home: $("screen-home"), game: $("screen-game"), results: $("screen-results"),
+    sprintSetup: $("screen-sprint-setup"), sprint: $("screen-sprint")
+  };
   const ocean = $("ocean");
   const RING_LENGTH = 119.38; // 2πr for r = 19
 
   let round = null;
+  let sprint = null;       // current/last sprint state
+  let lastPlayed = null;   // "round" | "sprint" — what "Play again" repeats
   let deadline = 0;
   let timerId = null;
 
@@ -56,6 +61,11 @@
   function homeBackdrop() {
     ocean.classList.add("rising");
     ocean.style.transform = "translate3d(0, 0, 0) scaleY(0.233)";
+  }
+
+  function setDepth(fraction) {
+    ocean.classList.remove("rising");
+    ocean.style.transform = `translate3d(0, ${-80 * Math.max(0, Math.min(1, fraction))}%, 0)`;
   }
 
   function surface() {
@@ -240,11 +250,13 @@
   function finishRound() {
     stopTimer();
     surface();
+    lastPlayed = "round";
     const total = engine.total(round);
     storage.recordRound(total);
 
+    $("results-label").textContent = "Round complete";
     $("final-score").textContent = total;
-    $("final-score").nextElementSibling.textContent = ` / ${engine.maxTotal()}`;
+    $("final-max").textContent = ` / ${engine.maxTotal()}`;
     const best = round.answers.reduce((a, b) => (b.points > a.points ? b : a));
     $("final-note").textContent = best.points
       ? `Deepest answer: ${best.answer} (${best.points} pts)`
@@ -267,6 +279,11 @@
   }
 
   function shareText() {
+    if (lastPlayed === "sprint") {
+      const name = SS.ARTISTS_BY_ID[sprint.artistId].name;
+      const lines = sprint.found.map((f, i) => `${i + 1}. ${f.title}`);
+      return `Snuffleupagus Songs: I named ${sprint.found.length} ${name} songs in a row!\n${lines.join("\n")}`;
+    }
     const lines = round.answers.map((a, i) => {
       const tier = a.tierIndex == null ? "—" : scoring.TIERS[a.tierIndex].name;
       return `${i + 1}. ${engine.prompt(round, a.q).heading}: ${tier} (${a.points})`;
@@ -283,7 +300,173 @@
     }
   }
 
+  // ---------- sprint: guess as many songs as you can ----------
+  let sprintDeadline = 0;
+  let sprintTimerId = null;
+
+  function openSprintSetup() {
+    const best = storage.getSprintBest().overall;
+    $("sprint-best-overall").textContent = best ? `Your best: ${best} song${best === 1 ? "" : "s"}` : "";
+    $("sprint-options").hidden = false;
+    $("sprint-picker").hidden = true;
+    surface();
+    show("sprintSetup");
+  }
+
+  function openPicker() {
+    $("sprint-options").hidden = true;
+    $("sprint-picker").hidden = false;
+    $("picker-search").value = "";
+    renderPicker("");
+    $("picker-search").focus();
+  }
+
+  function renderPicker(filter) {
+    const q = SS.validation.normalize(filter);
+    const list = $("picker-list");
+    list.innerHTML = "";
+    SS.ARTISTS.slice()
+      .sort((a, b) => a.name.replace(/^the /i, "").localeCompare(b.name.replace(/^the /i, "")))
+      .filter((a) => !q || SS.validation.normalize(a.name).includes(q))
+      .forEach((a) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "picker-item";
+        b.setAttribute("role", "listitem");
+        b.textContent = a.name;
+        b.addEventListener("click", () => startSprint(a.id));
+        list.appendChild(b);
+      });
+    if (!list.children.length) list.innerHTML = `<p class="picker-empty">No singers match "${escapeHtml(filter)}".</p>`;
+  }
+
+  function startSprint(artistId) {
+    sprint = SS.sprint.start(artistId);
+    $("sprint-artist").textContent = SS.ARTISTS_BY_ID[artistId].name;
+    $("sprint-found").innerHTML = "";
+    $("sprint-error").textContent = "";
+    $("sprint-input").value = "";
+    $("btn-sprint-quit").textContent = "Quit";
+    renderSprintHud();
+    surface();
+    show("sprint");
+    $("sprint-input").focus();
+    clearInterval(sprintTimerId);
+    resetSprintTimer();
+    sprintTimerId = setInterval(sprintTick, 100);
+  }
+
+  function resetSprintTimer() {
+    sprintDeadline = Date.now() + SS.sprint.TURN_MS;
+    sprintTick();
+  }
+
+  function renderSprintHud() {
+    const n = sprint.found.length;
+    $("sprint-count").textContent = `${n} song${n === 1 ? "" : "s"}`;
+    const best = Math.max(storage.getSprintBest(sprint.artistId).artist, n);
+    $("sprint-score").textContent = `Best ${best}`;
+  }
+
+  function sprintTick() {
+    const remaining = Math.max(0, sprintDeadline - Date.now());
+    $("sprint-time").textContent = Math.ceil(remaining / 1000);
+    $("sprint-ring").style.strokeDashoffset = RING_LENGTH * (1 - remaining / SS.sprint.TURN_MS);
+    $("sprint-timer").classList.toggle("low", remaining <= 3000);
+    if (remaining <= 0) finishSprint();
+  }
+
+  function onSprintSubmit(e) {
+    if (e) e.preventDefault();
+    if (!sprint || sprint.done) return;
+    const input = $("sprint-input");
+    const text = input.value.trim();
+    if (!text) return;
+    const result = SS.sprint.submit(sprint, text);
+    const err = $("sprint-error");
+    if (result.status !== "ok") {
+      err.textContent = result.status === "duplicate"
+        ? `You've already got ${result.title}.`
+        : `We don't know "${text}" as a song by ${SS.ARTISTS_BY_ID[sprint.artistId].name}.`;
+      const form = $("sprint-form");
+      form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+      input.select();
+      return;
+    }
+    err.textContent = "";
+    input.value = "";
+    resetSprintTimer();
+    const n = sprint.found.length;
+    const li = document.createElement("li");
+    li.className = "found-item";
+    li.innerHTML = `<span class="found-num">${n}</span><span class="found-title">${escapeHtml(result.found.title)}</span><span class="found-pts">+1</span>`;
+    $("sprint-found").prepend(li);
+    renderSprintHud();
+    setDepth(n / SS.sprint.FULL_DEPTH_SONGS);
+    spawnBubbles(6);
+  }
+
+  function finishSprint() {
+    clearInterval(sprintTimerId);
+    sprintTimerId = null;
+    if (!sprint || sprint.done) return;
+    sprint.done = true;
+    lastPlayed = "sprint";
+    const n = sprint.found.length;
+    const prevBest = storage.getSprintBest(sprint.artistId).artist;
+    const isBest = storage.recordSprint(sprint.artistId, n);
+    surface();
+
+    const name = SS.ARTISTS_BY_ID[sprint.artistId].name;
+    $("results-label").textContent = `${name}: time's up`;
+    $("final-score").textContent = n;
+    $("final-max").textContent = ` song${n === 1 ? "" : "s"}`;
+    const missed = SS.sprint.missed(sprint);
+    const bestLine = isBest && n ? "New personal best for this singer! " : prevBest ? `Your best for ${name}: ${prevBest}. ` : "";
+    $("final-note").textContent = bestLine + (missed.length ? `You could also have said: ${missed.join(", ")}` : "You named every song we know!");
+
+    const list = $("result-list");
+    list.innerHTML = "";
+    if (!n) list.innerHTML = `<li><span class="r-song miss">No songs this time. Have another go!</span></li>`;
+    sprint.found.forEach((f, i) => {
+      const li = document.createElement("li");
+      li.style.animationDelay = `${Math.min(i, 12) * 50}ms`;
+      li.innerHTML = `
+        <span class="r-artist">Song ${i + 1}</span>
+        <span class="r-song">${escapeHtml(f.title)}</span>
+        <span class="r-right"><span class="r-points">+1</span></span>`;
+      list.appendChild(li);
+    });
+    show("results");
+    $("btn-again").focus({ preventScroll: true });
+  }
+
   // ---------- wiring ----------
+  $("btn-sprint").addEventListener("click", openSprintSetup);
+  $("btn-sprint-choose").addEventListener("click", openPicker);
+  $("btn-sprint-random").addEventListener("click", () => startSprint(SS.sprint.randomArtistId()));
+  $("btn-sprint-back").addEventListener("click", () =>
+    $("sprint-picker").hidden ? renderHome() : openSprintSetup());
+  $("picker-search").addEventListener("input", (e) => renderPicker(e.target.value));
+  $("picker-search").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { const first = $("picker-list").querySelector(".picker-item"); if (first) first.click(); }
+  });
+  $("sprint-submit").addEventListener("click", onSprintSubmit);
+  $("sprint-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing) onSprintSubmit(e);
+  });
+  let sprintQuitArmed = null;
+  $("btn-sprint-quit").addEventListener("click", () => {
+    const btn = $("btn-sprint-quit");
+    if (!sprintQuitArmed) {
+      btn.textContent = "Tap again to quit";
+      sprintQuitArmed = setTimeout(() => { sprintQuitArmed = null; btn.textContent = "Quit"; }, 3000);
+      return;
+    }
+    clearTimeout(sprintQuitArmed); sprintQuitArmed = null;
+    clearInterval(sprintTimerId); sprint.done = true; renderHome();
+  });
+
   $("btn-play").addEventListener("click", () => { storage.clearRound(); startRound("song"); });
   $("btn-singer").addEventListener("click", () => { storage.clearRound(); startRound("singer"); });
   $("btn-resume").addEventListener("click", () => { const r = storage.loadRound(); startRound(r.mode, r); });
@@ -306,7 +489,8 @@
     clearTimeout(quitArmed); quitArmed = null; btn.textContent = "Quit round";
     stopTimer(); storage.clearRound(); round = null; renderHome();
   });
-  $("btn-again").addEventListener("click", () => startRound(round.mode));
+  $("btn-again").addEventListener("click", () =>
+    lastPlayed === "sprint" ? startSprint(sprint.artistId) : startRound(round.mode));
   $("btn-home").addEventListener("click", renderHome);
   $("btn-share").addEventListener("click", onShare);
 

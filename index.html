@@ -49,6 +49,16 @@
           <span class="chev" aria-hidden="true">›</span>
         </button>
 
+        <button class="mode-card" id="btn-sprint" type="button">
+          <span class="mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M8 6h13" /><path d="M8 12h13" /><path d="M8 18h13" /><path d="M3 6h.01" /><path d="M3 12h.01" /><path d="M3 18h.01" /></svg>
+          </span>
+          <span class="mode-text">
+            <span class="mode-title">Guess as Many Songs as You Can by the Singer</span>
+            <span class="mode-desc">One singer, 10 seconds per song. How many can you name?</span>
+          </span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
       </div>
 
       <dl class="stats" id="stats">
@@ -101,11 +111,77 @@
       <button type="button" class="quit" id="btn-quit">Quit round</button>
     </section>
 
+    <!-- SPRINT SETUP -->
+    <section class="screen" id="screen-sprint-setup" hidden>
+      <header class="brand small">
+        <h2 class="logo">Guess as many songs as you can</h2>
+        <p class="tagline">You have 10 seconds to name a song. Every correct song is 1 point and resets the timer. Keep going until time runs out.</p>
+        <p class="sprint-best" id="sprint-best-overall"></p>
+      </header>
+
+      <div class="modes" id="sprint-options">
+        <button class="mode-card" id="btn-sprint-choose" type="button">
+          <span class="mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
+          </span>
+          <span class="mode-text">
+            <span class="mode-title">Choose your own singer</span>
+            <span class="mode-desc">Pick who you know best.</span>
+          </span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+        <button class="mode-card" id="btn-sprint-random" type="button">
+          <span class="mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" /><circle cx="8.5" cy="8.5" r="1.2" /><circle cx="15.5" cy="15.5" r="1.2" /><circle cx="15.5" cy="8.5" r="1.2" /><circle cx="8.5" cy="15.5" r="1.2" /></svg>
+          </span>
+          <span class="mode-text">
+            <span class="mode-title">Let the game choose the singer</span>
+            <span class="mode-desc">A surprise singer, ready or not.</span>
+          </span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+      </div>
+
+      <div class="card picker" id="sprint-picker" hidden>
+        <input id="picker-search" type="text" placeholder="Search singers…" aria-label="Search singers"
+               autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <div class="picker-list" id="picker-list" role="list"></div>
+      </div>
+
+      <button type="button" class="quit" id="btn-sprint-back">Back</button>
+    </section>
+
+    <!-- SPRINT GAME -->
+    <section class="screen" id="screen-sprint" hidden>
+      <div class="hud">
+        <span class="pill" id="sprint-count">0 songs</span>
+        <div class="timer" id="sprint-timer" role="timer" aria-label="Time remaining">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19" /><circle class="ring" id="sprint-ring" cx="22" cy="22" r="19" /></svg>
+          <span id="sprint-time">10</span>
+        </div>
+        <span class="pill" id="sprint-score">Best 0</span>
+      </div>
+
+      <div class="card">
+        <p class="prompt-label">Name as many songs as you can by</p>
+        <h2 class="artist" id="sprint-artist">Artist</h2>
+        <div class="answer-form" id="sprint-form">
+          <input id="sprint-input" type="text" placeholder="Type a song title…" aria-label="Song title"
+                 autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="120" />
+          <button type="button" class="btn primary" id="sprint-submit">Add</button>
+        </div>
+        <p class="error" id="sprint-error" role="alert"></p>
+        <ul class="found-list" id="sprint-found" aria-label="Songs found"></ul>
+      </div>
+
+      <button type="button" class="quit" id="btn-sprint-quit">Quit</button>
+    </section>
+
     <!-- RESULTS -->
     <section class="screen" id="screen-results" hidden>
       <div class="card results-card">
-        <p class="prompt-label">Round complete</p>
-        <p class="final-score"><span id="final-score">0</span><small> / 700</small></p>
+        <p class="prompt-label" id="results-label">Round complete</p>
+        <p class="final-score"><span id="final-score">0</span><small id="final-max"> / 700</small></p>
         <p class="final-note" id="final-note"></p>
         <ol class="result-list" id="result-list"></ol>
         <div class="result-actions">
@@ -130,6 +206,7 @@
   <script src="js/modes.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/engine.js"></script>
+  <script src="js/sprint.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>
