@@ -275,7 +275,8 @@ button { font: inherit; }
   .app { max-width: 980px; }
   #screen-game, #screen-results, #screen-sprint, #screen-sprint-setup { width: 100%; max-width: 760px; margin: 0 auto; }
   .modes { grid-template-columns: 1fr 1fr; }
-  #screen-home .modes { grid-template-columns: repeat(3, 1fr); }
+  #screen-home .modes { grid-template-columns: repeat(2, 1fr); }
+  #screen-home .mode-card { min-height: 170px; }
   .mode-card { flex-direction: column; align-items: flex-start; padding: 26px; min-height: 210px; }
   .chev { align-self: flex-end; margin-top: auto; }
   .card { padding: 40px 36px; }
@@ -375,6 +376,17 @@ button { font: inherit; }
           <span class="mode-text">
             <span class="mode-title">Guess as Many Songs as You Can by the Singer</span>
             <span class="mode-desc">One singer, 10 seconds per song. How many can you name?</span>
+          </span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
+
+        <button class="mode-card" id="btn-names" type="button">
+          <span class="mode-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><circle cx="17" cy="9" r="2.5" /><path d="M16 14.5a5 5 0 0 1 5.5 5" /></svg>
+          </span>
+          <span class="mode-text">
+            <span class="mode-title">Guess as Many Singers as Possible</span>
+            <span class="mode-desc">Any singer or band, 15 seconds each. How long can you keep going?</span>
           </span>
           <span class="chev" aria-hidden="true">›</span>
         </button>
@@ -482,7 +494,7 @@ button { font: inherit; }
       </div>
 
       <div class="card">
-        <p class="prompt-label">Name as many songs as you can by</p>
+        <p class="prompt-label" id="sprint-label">Name as many songs as you can by</p>
         <h2 class="artist" id="sprint-artist">Artist</h2>
         <div class="answer-form" id="sprint-form">
           <input id="sprint-input" type="text" placeholder="Type a song title…" aria-label="Song title"
@@ -1862,6 +1874,447 @@ Wendy Matthews|f|pop|au|26
 
 </script>
   <script>
+/* js/data/bands.js */
+/*
+ * Bands and groups for "Guess as many singers as possible".
+ * One per line: Name|alias|alias  (roughly most famous first; a leading "The" is optional when typing).
+ */
+window.SS = window.SS || {};
+
+SS.BANDS_RAW = `
+The Beatles
+Queen
+The Rolling Stones|Rolling Stones|The Stones
+ABBA
+Coldplay
+Imagine Dragons
+Maroon 5|Maroon Five
+One Direction|1D
+BTS|Bangtan Boys
+Blackpink
+Fleetwood Mac
+Oasis
+Nirvana
+Linkin Park
+Red Hot Chili Peppers|RHCP|Chili Peppers
+Arctic Monkeys
+AC/DC|ACDC
+Led Zeppelin
+Pink Floyd
+Green Day
+Metallica
+Guns N' Roses|Guns and Roses|GNR
+Bon Jovi
+Aerosmith
+The Killers
+OneRepublic|One Republic
+Twenty One Pilots|21 Pilots
+Backstreet Boys
+Spice Girls
+Little Mix
+Destiny's Child
+*NSYNC|NSYNC|N Sync
+Eagles|The Eagles
+The Who
+The Doors
+Foo Fighters
+Pearl Jam
+U2
+Radiohead
+The Police
+R.E.M.|REM
+Bee Gees
+The Beach Boys
+The Jackson 5|Jackson Five
+Black Eyed Peas
+Gorillaz
+Daft Punk
+The Chainsmokers|Chainsmokers
+The Script
+Tame Impala
+Glass Animals
+Paramore
+Fall Out Boy
+My Chemical Romance|MCR
+Panic! at the Disco|Panic at the Disco
+Blink-182|Blink 182
+The 1975
+Bastille
+Florence + the Machine|Florence and the Machine
+Mumford & Sons|Mumford and Sons
+The Lumineers
+Kings of Leon
+The Strokes
+Muse
+The White Stripes
+Blur
+Pulp
+The Cure
+The Smiths
+Depeche Mode
+Duran Duran
+Tears for Fears
+Pet Shop Boys
+New Order
+Joy Division
+Eurythmics
+Wham!|Wham
+Culture Club
+Spandau Ballet
+Simple Minds
+Roxette
+a-ha|aha
+Europe
+Bananarama
+Erasure
+Soft Cell
+Talking Heads
+Blondie
+The Clash
+Sex Pistols
+Ramones
+The Cranberries
+The Corrs
+Snow Patrol
+Keane
+Travis
+Stereophonics
+Manic Street Preachers
+Kaiser Chiefs
+The Verve
+Elbow
+Bloc Party
+Franz Ferdinand
+Kasabian
+Two Door Cinema Club
+Vampire Weekend
+MGMT
+Foster the People
+Fun.|Fun
+Neon Trees
+Walk the Moon
+Portugal. The Man|Portugal the Man
+Cage the Elephant
+The Black Keys
+Arcade Fire
+Bon Iver
+Fleet Foxes
+The National
+Death Cab for Cutie
+Modest Mouse
+The Shins
+Interpol
+Yeah Yeah Yeahs
+AJR
+Wallows
+The Neighbourhood|The Neighborhood
+Cigarettes After Sex
+Måneskin|Maneskin
+Wet Leg
+Fontaines D.C.|Fontaines DC
+Idles
+Royal Blood
+Nothing But Thieves
+Sleep Token
+Bring Me the Horizon|BMTH
+Architects
+Ghost
+Rammstein
+Scorpions
+Dire Straits
+Genesis
+Yes
+Rush
+Kansas
+Boston
+Foreigner
+Styx
+REO Speedwagon
+Heart
+The Pretenders
+The Cars
+The Go-Go's|Go Gos
+The Bangles
+Hall & Oates|Hall and Oates
+Simon & Garfunkel|Simon and Garfunkel
+Carpenters|The Carpenters
+The Mamas & the Papas|The Mamas and the Papas
+The Monkees
+The Kinks
+The Animals
+The Byrds
+Creedence Clearwater Revival|CCR
+Grateful Dead|The Grateful Dead
+Jefferson Airplane
+Santana
+The Allman Brothers Band|Allman Brothers
+The Band
+Steely Dan
+Journey
+Def Leppard
+Kiss
+Van Halen
+Black Sabbath
+Iron Maiden
+Deep Purple
+Lynyrd Skynyrd
+ZZ Top
+Toto
+Chicago
+Earth, Wind & Fire|Earth Wind and Fire
+The Supremes
+The Temptations
+Boyz II Men|Boyz 2 Men
+Westlife
+Boyzone
+Take That
+Twice
+Stray Kids
+Seventeen
+NewJeans
+Katseye
+Girls Aloud
+Sugababes
+TLC
+En Vogue
+Fifth Harmony
+The Pussycat Dolls|Pussycat Dolls
+Fugees
+OutKast
+Wu-Tang Clan|Wu Tang Clan
+Run-DMC|Run DMC
+N.W.A|NWA
+Beastie Boys
+The Chemical Brothers
+Swedish House Mafia
+Disclosure
+Clean Bandit
+Rudimental
+Rage Against the Machine|RATM
+System of a Down|SOAD
+Slipknot
+Korn
+Limp Bizkit
+Evanescence
+Three Days Grace
+Breaking Benjamin
+Nickelback
+Creed
+Train
+Matchbox Twenty|Matchbox 20
+Goo Goo Dolls
+Third Eye Blind
+Counting Crows
+Hootie & the Blowfish|Hootie and the Blowfish
+Gin Blossoms
+The Offspring
+Weezer
+Sum 41
+Good Charlotte
+Simple Plan
+Sublime
+No Doubt
+311
+Incubus
+Lifehouse
+Switchfoot
+Jimmy Eat World
+Yellowcard
+All Time Low
+The Used
+Taking Back Sunday
+Dashboard Confessional
+Bowling for Soup
+Hanson
+The Fray
+The Wanted
+McFly
+Busted
+JLS
+Five|5ive
+S Club 7|S Club
+Steps
+Atomic Kitten
+All Saints
+B*Witched|Bewitched
+Jonas Brothers
+Big Time Rush
+Why Don't We
+The Vamps
+New Kids on the Block|NKOTB
+98 Degrees
+Boys Like Girls
+LMFAO
+The Ting Tings
+Scissor Sisters
+Sugar Ray
+Smash Mouth
+Semisonic
+Vertical Horizon
+Bush
+Stone Temple Pilots
+Soundgarden
+Alice in Chains
+Audioslave
+Queens of the Stone Age|QOTSA
+Tool
+Deftones
+Papa Roach
+Disturbed
+Godsmack
+Shinedown
+Staind
+Hoobastank
+3 Doors Down|Three Doors Down
+Seether
+Skillet
+Thirty Seconds to Mars|30 Seconds to Mars
+Avenged Sevenfold
+Five Finger Death Punch
+Pantera
+Megadeth
+Slayer
+Motörhead|Motorhead
+Judas Priest
+Mötley Crüe|Motley Crue
+Poison
+Whitesnake
+Cheap Trick
+Thin Lizzy
+The Pogues
+UB40
+Madness
+The Specials
+Bob Marley & the Wailers|The Wailers|Bob Marley and the Wailers
+Electric Light Orchestra|ELO
+Wings
+T. Rex|T Rex
+Roxy Music
+Slade
+Status Quo
+Jethro Tull
+Cream
+The Yardbirds
+The Moody Blues
+The Hollies
+The Zombies
+The Shadows
+The Platters
+The Drifters
+The Ronettes
+Four Tops|The Four Tops
+Frankie Valli and the Four Seasons|The Four Seasons
+The Isley Brothers
+Sly and the Family Stone
+Kool & the Gang|Kool and the Gang
+Chic
+Village People
+Sister Sledge
+The Pointer Sisters
+Commodores|The Commodores
+Boney M.|Boney M
+KC and the Sunshine Band
+Haim
+Boygenius
+The Marías|The Marias
+Beach House
+Khruangbin
+Lord Huron
+Bleachers
+X Ambassadors
+Years & Years|Years and Years
+London Grammar
+Alt-J
+Hot Chip
+LCD Soundsystem
+The xx
+Rascal Flatts
+Lady A|Lady Antebellum
+Florida Georgia Line
+Dan + Shay|Dan and Shay
+Old Dominion
+Zac Brown Band
+The Chicks|Dixie Chicks
+Little Big Town
+Alabama
+Brooks & Dunn|Brooks and Dunn
+Sugarland
+The Judds
+The Band Perry
+INXS
+Midnight Oil
+Cold Chisel
+Crowded House
+Men at Work
+5 Seconds of Summer|5SOS|Five Seconds of Summer
+The Wiggles
+Savage Garden
+Air Supply
+Powderfinger
+Silverchair
+The Living End
+Jet
+Wolfmother
+The Veronicas
+Hunters & Collectors|Hunters and Collectors
+Hilltop Hoods
+Spiderbait
+Grinspoon
+You Am I
+Divinyls
+The Angels
+Rose Tattoo
+Icehouse
+Mental As Anything
+Australian Crawl
+Noiseworks
+The Church
+The Seekers
+Little River Band
+Lime Cordiale
+Ball Park Music
+Spacey Jane
+King Gizzard & the Lizard Wizard|King Gizzard
+Gang of Youths
+Sheppard
+Rüfüs Du Sol|Rufus Du Sol|Rufus
+Pnau
+Empire of the Sun
+The Avalanches
+Angus & Julia Stone|Angus and Julia Stone
+Boy & Bear|Boy and Bear
+The Temper Trap
+Middle Kids
+DMA's|DMAs
+San Cisco
+The Jungle Giants
+Peking Duk
+Amyl and the Sniffers
+Thirsty Merc
+Eskimo Joe
+The Whitlams
+Something for Kate
+The Cat Empire
+John Butler Trio
+Pendulum
+Bachelor Girl
+Killing Heidi
+Human Nature
+Justice Crew
+Sneaky Sound System
+The Presets
+Cut Copy
+Rogue Traders
+Hoodoo Gurus
+The Saints
+Skyhooks
+The Easybeats
+Dragon
+Regurgitator
+`;
+
+</script>
+  <script>
 /* js/scoring.js */
 /* Rarity/scoring engine: maps a rarity tier (0 = most common, 5 = rarest) to points. */
 window.SS = window.SS || {};
@@ -2121,6 +2574,63 @@ window.SS = window.SS || {};
 
 </script>
   <script>
+/* js/names.js */
+/*
+ * Name pool for "Guess as many singers as possible": every singer, every band,
+ * and every song-mode artist, de-duplicated. Most famous first, so partial names
+ * ("Michael", "Arctic") resolve to the best-known match.
+ */
+window.SS = window.SS || {};
+
+(function () {
+  let pool = null;
+  let index = null;
+
+  function build() {
+    const seen = new Set();
+    pool = [];
+    const add = (title, aliases = []) => {
+      const key = SS.validation.normalize(title);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      pool.push({ title, aliases });
+    };
+    const singers = SS.singers.list.slice().sort((a, b) => b.popularity - a.popularity);
+    const bands = SS.BANDS_RAW.trim().split("\n").map((line) => {
+      const [name, ...aliases] = line.split("|").map((s) => s.trim());
+      return { name, aliases: aliases.filter(Boolean) };
+    });
+    // Interleave so famous singers and famous bands both come before obscure ones.
+    const n = Math.max(singers.length, bands.length);
+    for (let i = 0; i < n; i++) {
+      if (singers[i]) add(singers[i].name, singers[i].aliases);
+      if (bands[i]) add(bands[i].name, bands[i].aliases);
+    }
+    SS.ARTISTS.forEach((a) => add(a.name));
+    index = SS.validation.buildIndex(pool);
+  }
+
+  SS.names = {
+    /** Canonical name of a known singer/band, or null. */
+    match(input) {
+      if (!index) build();
+      const hit = SS.validation.matchIndex(index, input, { partial: "name" });
+      return hit ? hit.title : null;
+    },
+    /** Well-known names, for "you could also have said". */
+    famous(count) {
+      if (!pool) build();
+      return pool.slice(0, count).map((p) => p.title);
+    },
+    size() {
+      if (!pool) build();
+      return pool.length;
+    }
+  };
+})();
+
+</script>
+  <script>
 /* js/modes.js */
 /*
  * Game modes. Each mode supplies its questions, prompt text and answer checking;
@@ -2253,7 +2763,7 @@ window.SS = window.SS || {};
       b.byArtist = b.byArtist || {};
       const prev = b.byArtist[artistId] || 0;
       b.byArtist[artistId] = Math.max(prev, count);
-      b.overall = Math.max(b.overall || 0, count);
+      if (artistId !== "names") b.overall = Math.max(b.overall || 0, count); // overall = song games only
       data.sprintBest = b;
       save(data);
       return count > prev;
@@ -2335,47 +2845,56 @@ SS.engine = {
   <script>
 /* js/sprint.js */
 /*
- * "Guess as many songs as you can by the singer": one artist, 10 seconds to name
- * a song; each correct new song is 1 point and resets the timer. The game ends
- * when the timer runs out. Pure state, no DOM.
+ * "Guess as many as you can" modes. Each correct new answer is 1 point and resets
+ * the timer; the game ends when the timer runs out. Pure state, no DOM.
+ *   kind "songs": songs by one artist, 10 seconds each
+ *   kind "names": any singer or band, 15 seconds each
  */
 window.SS = window.SS || {};
 
 SS.sprint = {
-  TURN_MS: 10000,
-  /** Number of songs at which the background reaches its deepest point. */
-  FULL_DEPTH_SONGS: 30,
+  KINDS: {
+    songs: { turnMs: 10000, unit: ["song", "songs"] },
+    names: { turnMs: 15000, unit: ["point", "points"] }
+  },
+  /** Number of answers at which the background reaches its deepest point. */
+  FULL_DEPTH: 30,
 
   randomArtistId() {
     const list = SS.ARTISTS;
     return list[Math.floor(Math.random() * list.length)].id;
   },
 
-  start(artistId) {
-    return { artistId, found: [], done: false };
+  start(kind, artistId = null) {
+    return { kind, artistId, found: [], done: false };
   },
 
+  turnMs(state) { return this.KINDS[state.kind].turnMs; },
+  unit(state, n) { return this.KINDS[state.kind].unit[n === 1 ? 0 : 1]; },
+  /** Key used for saving best scores. */
+  bestKey(state) { return state.kind === "names" ? "names" : state.artistId; },
   total(state) { return state.found.length; },
 
   /** { status: "ok", found } | { status: "duplicate", title } | { status: "invalid" } */
   submit(state, text) {
     if (state.done) return null;
-    const m = SS.validation.match(state.artistId, text);
-    if (!m) return { status: "invalid" };
-    if (state.found.some((f) => f.title === m.title)) return { status: "duplicate", title: m.title };
-    const found = { title: m.title };
+    const title = state.kind === "names"
+      ? SS.names.match(text)
+      : (SS.validation.match(state.artistId, text) || {}).title;
+    if (!title) return { status: "invalid" };
+    if (state.found.some((f) => f.title === title)) return { status: "duplicate", title };
+    const found = { title };
     state.found.push(found);
     return { status: "ok", found };
   },
 
-  /** A few of the artist's songs the player didn't name. */
+  /** A few answers the player didn't give. */
   missed(state, count = 3) {
     const got = new Set(state.found.map((f) => f.title));
-    return SS.validation.songItems(state.artistId)
-      .filter((s) => !got.has(s.title))
-      .sort(() => Math.random() - 0.5)
-      .slice(0, count)
-      .map((s) => s.title);
+    const options = state.kind === "names"
+      ? SS.names.famous(120)
+      : SS.validation.songItems(state.artistId).map((s) => s.title);
+    return options.filter((t) => !got.has(t)).sort(() => Math.random() - 0.5).slice(0, count);
   }
 };
 
@@ -2664,9 +3183,10 @@ SS.sprint = {
 
   function shareText() {
     if (lastPlayed === "sprint") {
-      const name = SS.ARTISTS_BY_ID[sprint.artistId].name;
+      const n = sprint.found.length;
+      const what = sprint.kind === "names" ? `singers and bands` : `${SS.ARTISTS_BY_ID[sprint.artistId].name} songs`;
       const lines = sprint.found.map((f, i) => `${i + 1}. ${f.title}`);
-      return `Snuffleupagus Songs: I named ${sprint.found.length} ${name} songs in a row!\n${lines.join("\n")}`;
+      return `Snuffleupagus Songs: I named ${n} ${what} in a row!\n${lines.join("\n")}`;
     }
     const lines = round.answers.map((a, i) => {
       const tier = a.tierIndex == null ? "—" : scoring.TIERS[a.tierIndex].name;
@@ -2718,15 +3238,18 @@ SS.sprint = {
         b.className = "picker-item";
         b.setAttribute("role", "listitem");
         b.textContent = a.name;
-        b.addEventListener("click", () => startSprint(a.id));
+        b.addEventListener("click", () => startSprint("songs", a.id));
         list.appendChild(b);
       });
     if (!list.children.length) list.innerHTML = `<p class="picker-empty">No singers match "${escapeHtml(filter)}".</p>`;
   }
 
-  function startSprint(artistId) {
-    sprint = SS.sprint.start(artistId);
-    $("sprint-artist").textContent = SS.ARTISTS_BY_ID[artistId].name;
+  function startSprint(kind, artistId) {
+    sprint = SS.sprint.start(kind, artistId);
+    const isNames = kind === "names";
+    $("sprint-label").textContent = isNames ? "Name as many as you can" : "Name as many songs as you can by";
+    $("sprint-artist").textContent = isNames ? "Singers & bands" : SS.ARTISTS_BY_ID[artistId].name;
+    $("sprint-input").placeholder = isNames ? "Type a singer or band…" : "Type a song title…";
     $("sprint-found").innerHTML = "";
     $("sprint-error").textContent = "";
     $("sprint-input").value = "";
@@ -2741,21 +3264,21 @@ SS.sprint = {
   }
 
   function resetSprintTimer() {
-    sprintDeadline = Date.now() + SS.sprint.TURN_MS;
+    sprintDeadline = Date.now() + SS.sprint.turnMs(sprint);
     sprintTick();
   }
 
   function renderSprintHud() {
     const n = sprint.found.length;
-    $("sprint-count").textContent = `${n} song${n === 1 ? "" : "s"}`;
-    const best = Math.max(storage.getSprintBest(sprint.artistId).artist, n);
+    $("sprint-count").textContent = `${n} ${SS.sprint.unit(sprint, n)}`;
+    const best = Math.max(storage.getSprintBest(SS.sprint.bestKey(sprint)).artist, n);
     $("sprint-score").textContent = `Best ${best}`;
   }
 
   function sprintTick() {
     const remaining = Math.max(0, sprintDeadline - Date.now());
     $("sprint-time").textContent = Math.ceil(remaining / 1000);
-    $("sprint-ring").style.strokeDashoffset = RING_LENGTH * (1 - remaining / SS.sprint.TURN_MS);
+    $("sprint-ring").style.strokeDashoffset = RING_LENGTH * (1 - remaining / SS.sprint.turnMs(sprint));
     $("sprint-timer").classList.toggle("low", remaining <= 3000);
     if (remaining <= 0) finishSprint();
   }
@@ -2771,7 +3294,9 @@ SS.sprint = {
     if (result.status !== "ok") {
       err.textContent = result.status === "duplicate"
         ? `You've already got ${result.title}.`
-        : `We don't know "${text}" as a song by ${SS.ARTISTS_BY_ID[sprint.artistId].name}.`;
+        : sprint.kind === "names"
+          ? `We don't know "${text}" as a singer or band.`
+          : `We don't know "${text}" as a song by ${SS.ARTISTS_BY_ID[sprint.artistId].name}.`;
       const form = $("sprint-form");
       form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
       input.select();
@@ -2786,7 +3311,7 @@ SS.sprint = {
     li.innerHTML = `<span class="found-num">${n}</span><span class="found-title">${escapeHtml(result.found.title)}</span><span class="found-pts">+1</span>`;
     $("sprint-found").prepend(li);
     renderSprintHud();
-    setDepth(n / SS.sprint.FULL_DEPTH_SONGS);
+    setDepth(n / SS.sprint.FULL_DEPTH);
     spawnBubbles(6);
   }
 
@@ -2797,26 +3322,29 @@ SS.sprint = {
     sprint.done = true;
     lastPlayed = "sprint";
     const n = sprint.found.length;
-    const prevBest = storage.getSprintBest(sprint.artistId).artist;
-    const isBest = storage.recordSprint(sprint.artistId, n);
+    const key = SS.sprint.bestKey(sprint);
+    const prevBest = storage.getSprintBest(key).artist;
+    const isBest = storage.recordSprint(key, n);
     surface();
 
-    const name = SS.ARTISTS_BY_ID[sprint.artistId].name;
+    const isNames = sprint.kind === "names";
+    const name = isNames ? "Singers & bands" : SS.ARTISTS_BY_ID[sprint.artistId].name;
     $("results-label").textContent = `${name}: time's up`;
     $("final-score").textContent = n;
-    $("final-max").textContent = ` song${n === 1 ? "" : "s"}`;
+    $("final-max").textContent = ` ${SS.sprint.unit(sprint, n)}`;
     const missed = SS.sprint.missed(sprint);
-    const bestLine = isBest && n ? "New personal best for this singer! " : prevBest ? `Your best for ${name}: ${prevBest}. ` : "";
+    const bestLine = isBest && n ? (isNames ? "New personal best! " : "New personal best for this singer! ")
+      : prevBest ? (isNames ? `Your best: ${prevBest}. ` : `Your best for ${name}: ${prevBest}. `) : "";
     $("final-note").textContent = bestLine + (missed.length ? `You could also have said: ${missed.join(", ")}` : "You named every song we know!");
 
     const list = $("result-list");
     list.innerHTML = "";
-    if (!n) list.innerHTML = `<li><span class="r-song miss">No songs this time. Have another go!</span></li>`;
+    if (!n) list.innerHTML = `<li><span class="r-song miss">Nothing this time. Have another go!</span></li>`;
     sprint.found.forEach((f, i) => {
       const li = document.createElement("li");
       li.style.animationDelay = `${Math.min(i, 12) * 50}ms`;
       li.innerHTML = `
-        <span class="r-artist">Song ${i + 1}</span>
+        <span class="r-artist">${isNames ? "" : "Song "}${i + 1}</span>
         <span class="r-song">${escapeHtml(f.title)}</span>
         <span class="r-right"><span class="r-points">+1</span></span>`;
       list.appendChild(li);
@@ -2828,7 +3356,8 @@ SS.sprint = {
   // ---------- wiring ----------
   $("btn-sprint").addEventListener("click", openSprintSetup);
   $("btn-sprint-choose").addEventListener("click", openPicker);
-  $("btn-sprint-random").addEventListener("click", () => startSprint(SS.sprint.randomArtistId()));
+  $("btn-sprint-random").addEventListener("click", () => startSprint("songs", SS.sprint.randomArtistId()));
+  $("btn-names").addEventListener("click", () => startSprint("names"));
   $("btn-sprint-back").addEventListener("click", () =>
     $("sprint-picker").hidden ? renderHome() : openSprintSetup());
   $("picker-search").addEventListener("input", (e) => renderPicker(e.target.value));
@@ -2874,7 +3403,7 @@ SS.sprint = {
     stopTimer(); storage.clearRound(); round = null; renderHome();
   });
   $("btn-again").addEventListener("click", () =>
-    lastPlayed === "sprint" ? startSprint(sprint.artistId) : startRound(round.mode));
+    lastPlayed === "sprint" ? startSprint(sprint.kind, sprint.artistId) : startRound(round.mode));
   $("btn-home").addEventListener("click", renderHome);
   $("btn-share").addEventListener("click", onShare);
 

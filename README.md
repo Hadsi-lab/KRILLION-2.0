@@ -1,9 +1,10 @@
 # Snuffleupagus Songs
 
-Three modes:
+Four modes:
 
 - **Guess the Rarest Song**: name a song by the given artist.
 - **Guess as Many Songs as You Can by the Singer**: choose a singer or let the game pick one. You have 10 seconds to name a song; each correct new song is 1 point and resets the timer. The game ends when time runs out. Best runs are saved per singer.
+- **Guess as Many Singers as Possible**: name any singer or band. You have 15 seconds per answer; each new one is 1 point and resets the timer. Answers come from the singer list, `js/data/bands.js` (about 340 bands) and the song-mode artists.
 - **Guess the Rarest Singer**: name a singer that fits a category, e.g. "pop singer", "female pop singer", "male singer".
 
 Open `index.html` in any browser (mobile or desktop). No backend.
@@ -58,6 +59,8 @@ This confirms every playlist song is accepted and lists artists that are not que
 | `js/data/playlists.js` | Playlist registry |
 | `js/data/singers.js` | Singer database |
 | `js/singers.js` | Singer categories and per-category tiers |
+| `js/data/bands.js` | Band list for the singers-and-bands mode |
+| `js/names.js` | Combined singer/band name matching |
 | `js/sprint.js` | "As many songs as you can" mode state |
 | `js/modes.js` | Per-mode questions, prompts and answer checks |
 | `js/validation.js` | Is this a song by the artist? (case, punctuation, aliases, typos, partial names) |

@@ -57,7 +57,7 @@ window.SS = window.SS || {};
       b.byArtist = b.byArtist || {};
       const prev = b.byArtist[artistId] || 0;
       b.byArtist[artistId] = Math.max(prev, count);
-      b.overall = Math.max(b.overall || 0, count);
+      if (artistId !== "names") b.overall = Math.max(b.overall || 0, count); // overall = song games only
       data.sprintBest = b;
       save(data);
       return count > prev;
