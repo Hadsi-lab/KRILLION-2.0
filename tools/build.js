@@ -3,6 +3,7 @@
  * Usage: node tools/build.js
  * Bundles index.html, its stylesheet and scripts into one self-contained file:
  * dist/snuffleupagus-songs.html (works when opened directly or hosted anywhere).
+ * Also writes the GitHub Pages site to docs/ (index.html, icons, manifest).
  */
 const fs = require("fs");
 const path = require("path");
@@ -25,3 +26,14 @@ const out = path.join(root, "dist", "snuffleupagus-songs.html");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
 console.log(`Wrote ${path.relative(root, out)} (${(html.length / 1024).toFixed(0)} KB)`);
+
+// GitHub Pages site (Settings -> Pages -> Deploy from a branch -> /docs).
+const docs = path.join(root, "docs");
+fs.mkdirSync(path.join(docs, "assets"), { recursive: true });
+fs.writeFileSync(path.join(docs, "index.html"), html);
+fs.writeFileSync(path.join(docs, ".nojekyll"), "");
+fs.copyFileSync(path.join(root, "manifest.webmanifest"), path.join(docs, "manifest.webmanifest"));
+for (const f of fs.readdirSync(path.join(root, "assets"))) {
+  fs.copyFileSync(path.join(root, "assets", f), path.join(docs, "assets", f));
+}
+console.log("Wrote docs/ (GitHub Pages site)");

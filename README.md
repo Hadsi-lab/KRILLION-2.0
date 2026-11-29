@@ -51,6 +51,9 @@ This confirms every playlist song is accepted and lists artists that are not que
 ## Singer mode
 `js/data/singers.js` lists about 560 singers with gender, genres, country and a 0-100 popularity estimate. Band lead singers count as singers; band names don't. Categories are singer, male singer, female singer, pop singer, male pop singer and female pop singer (4 of 7 questions per round are pop) are built from those fields. Within each category, singers are ranked by popularity and split into tiers using the shared shares below. A known singer who doesn't fit the category gets a "doesn't count as..." message.
 
+## Hosting (GitHub Pages)
+`node tools/build.js` also writes the hosted site to `docs/`. In the repository's Settings, open Pages, choose "Deploy from a branch", then pick this branch and the `/docs` folder. Rebuild and push after changes to update the site.
+
 ## Icon
 `assets/icon.svg` (sunset sky, rising sun, glowing sound wave) plus PNG sizes 32, 180, 192 and 512. `tools/build.js` embeds them in the single-file build.
 
