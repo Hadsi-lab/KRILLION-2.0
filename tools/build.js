@@ -14,6 +14,13 @@ html = html.replace(/<link rel="stylesheet" href="([^"]+)"\s*\/?>/g, (_, href) =
 html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, src) =>
   `<script>\n/* ${src} */\n${read(src).replace(/<\/script/gi, "<\\/script")}\n</script>`);
 
+// Inline icon files as data URIs so the single file carries its own icon.
+html = html.replace(/<link rel="(icon|apple-touch-icon)"([^>]*?)href="([^"]+)"/g, (m, rel, attrs, href) => {
+  const type = href.endsWith(".svg") ? "image/svg+xml" : "image/png";
+  const data = fs.readFileSync(path.join(root, href)).toString("base64");
+  return `<link rel="${rel}"${attrs}href="data:${type};base64,${data}"`;
+});
+
 const out = path.join(root, "dist", "snuffleupagus-songs.html");
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
